@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DPI Monitor | Deep Packet Inspection</title>
+<style>
+:root{--bg:#080e16;--panel:#101a26;--line:#223345;--text:#e8f0fa;--muted:#8da2b8;--cyan:#20c8e8;--green:#35d39a;--red:#ff6275;--yellow:#f6c85f;--blue:#579dff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 70% -10%,#14263a 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
+.sidebar{border-right:1px solid var(--line);padding:24px 16px;background:#09111b;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px 30px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#20c8e8,#1476bb);display:grid;place-items:center;font-size:22px;font-weight:900;color:#06121d}
+.brand strong{display:block;font-size:18px}.brand small{color:var(--muted)}
+.nav{display:grid;gap:7px}.nav button{border:0;text-align:left;color:var(--muted);padding:13px 14px;border-radius:10px;background:transparent;font-weight:650}
+.nav button:hover,.nav button.active{background:#172637;color:white}.nav button.active{box-shadow:inset 3px 0 var(--cyan)}
+.sidefoot{margin-top:auto;padding:18px 10px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.main{min-width:0}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px}
+.crumb{color:var(--muted);font-size:12px}.crumb span{color:var(--cyan)}h1{font-size:25px;margin:2px 0 0}
+.status{display:flex;align-items:center;gap:9px;background:#132333;border:1px solid var(--line);padding:9px 14px;border-radius:30px;color:#b9c9d8}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+.content{padding:24px 30px 36px;max-width:1600px;margin:auto}.page{display:none}.page.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card{background:linear-gradient(145deg,#111d29,#0e1721);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 10px 30px #0002}
+.stat-label{color:var(--muted);font-size:12px}.stat-value{font-size:29px;font-weight:750;margin-top:6px;letter-spacing:-.7px}
+.cyan{color:var(--cyan)}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
+.charts{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;margin-bottom:18px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0}.muted{color:var(--muted)}
+.chartbox{height:190px;position:relative}.chartbox canvas{width:100%;height:100%}
+.donutrow{display:flex;align-items:center;gap:25px;height:190px}
+.donut{width:155px;height:155px;border-radius:50%;background:conic-gradient(#579dff 0 34%,#20c8e8 34% 55%,#35d39a 55% 72%,#f6c85f 72% 84%,#b879e8 84%);position:relative;flex:none}
+.donut:after{content:"";position:absolute;inset:27px;background:#101a26;border-radius:50%}
+.legend{display:grid;gap:9px;color:#c2d0df;font-size:12px}.legend span{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.tablecard{padding:0;overflow:hidden}.tablecard .cardhead{padding:18px 18px 8px}.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 14px;border-top:1px solid #1d2b39;font-size:12px}
+th{background:#172637;color:#a9bbce;font-weight:650}td{color:#d6e0eb}
+.pill{padding:4px 9px;border-radius:20px;font-size:11px;font-weight:700}.allow{background:#123e35;color:#5ce2ae}.block{background:#481e2a;color:#ff8391}.appTag{background:#17375b;color:#8fc2ff}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{background:#0b1420;border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:9px;outline:none}.field:focus{border-color:var(--cyan)}
+.btn{border:1px solid var(--line);background:#17283a;color:#dce9f5;padding:9px 13px;border-radius:9px;font-weight:650}
+.btn.primary{background:#087fa2;border-color:#0b9fc4;color:white}.btn.danger{background:#4a1f2a;border-color:#763141;color:#ffb1bb}.btn:hover{filter:brightness(1.15)}
+.sectiongrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rule{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.switch{width:38px;height:21px;border-radius:20px;background:#334454;position:relative;border:0}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#aab9c8;transition:.2s}
+.switch.on{background:#087f68}.switch.on:after{left:20px;background:white}
+.packetdetail{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.detail{padding:12px;background:#0b1420;border:1px solid var(--line);border-radius:10px}
+.detail small{display:block;color:var(--muted);margin-bottom:4px}.detail strong{overflow-wrap:anywhere}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.toast{position:fixed;right:22px;bottom:22px;background:#17382f;border:1px solid #286b57;color:#b9f4db;padding:12px 16px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}.footer-note{color:var(--muted);font-size:11px;margin-top:16px}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}.sectiongrid{grid-template-columns:1fr}}
+@media(max-width:700px){.app{grid-template-columns:1fr}.sidebar{padding:12px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:4px 8px 12px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px}.sidefoot{display:none}.topbar{height:65px;padding:0 16px}.content{padding:16px}.stats{grid-template-columns:repeat(2,1fr)}.stat-value{font-size:23px}.topbar .status{font-size:11px}.packetdetail{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">⬡</div><div><strong>DPI Monitor</strong><small>Deep Packet Inspection</small></div></div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-page="dashboard">▦ &nbsp; Dashboard</button>
+    <button data-page="traffic">⌁ &nbsp; Live Traffic</button>
+    <button data-page="analytics">◉ &nbsp; Analytics</button>
+    <button data-page="rules">☷ &nbsp; Firewall Rules</button>
+    <button data-page="inspector">⌕ &nbsp; Packet Inspector</button>
+  </nav>
+  <div class="sidefoot">DPI Engine · Demo Interface<br>PCAP mode · Sample data</div>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div><div class="crumb">DPI Monitor &nbsp;›&nbsp; <span id="crumb">Dashboard</span></div><h1 id="pageTitle">Dashboard</h1></div>
+  <div class="status"><i class="dot"></i><span id="engineStatus">Demo engine running</span></div>
+</header>
+<div class="content">
+<section class="page active" id="dashboard">
+  <div class="stats">
+    <div class="card"><div class="stat-label">Total Packets</div><div class="stat-value" id="totalPackets">125,430</div></div>
+    <div class="card"><div class="stat-label">Allowed Packets</div><div class="stat-value green" id="allowedPackets">117,802</div></div>
+    <div class="card"><div class="stat-label">Blocked Packets</div><div class="stat-value red" id="blockedPackets">7,628</div></div>
+    <div class="card"><div class="stat-label">Active Flows</div><div class="stat-value cyan" id="activeFlows">342</div></div>
+    <div class="card"><div class="stat-label">Processing Rate</div><div class="stat-value yellow" id="rate">12.4 Kpps</div></div>
+  </div>
+  <div class="charts">
+    <div class="card"><div class="cardhead"><h2>Traffic Packets Rate</h2><span class="muted">Last 60 seconds</span></div><div class="chartbox"><canvas id="trafficChart"></canvas></div></div>
+    <div class="card"><div class="cardhead"><h2>Application Distribution</h2><span class="muted">Detected traffic</span></div><div class="donutrow"><div class="donut"></div><div class="legend"><div><span style="background:#579dff"></span>YouTube&nbsp; 34%</div><div><span style="background:#20c8e8"></span>GitHub&nbsp; 21%</div><div><span style="background:#35d39a"></span>DNS&nbsp; 17%</div><div><span style="background:#f6c85f"></span>Facebook&nbsp; 12%</div><div><span style="background:#b879e8"></span>Other&nbsp; 16%</div></div></div></div>
+  </div>
+  <div class="card tablecard"><div class="cardhead"><h2>Recent Packets</h2><button class="btn" onclick="showPage('traffic')">View all traffic →</button></div><div class="tablewrap"><table><thead><tr><th>TIME</th><th>SOURCE</th><th>DESTINATION</th><th>PROTOCOL</th><th>APPLICATION</th><th>STATUS</th></tr></thead><tbody id="recentRows"></tbody></table></div></div>
+  <p class="footer-note">Illustrative sample metrics only. Connect the C++ engine API before treating these values as real measurements.</p>
+</section>
+<section class="page" id="traffic">
+  <div class="card"><div class="cardhead"><h2>Packet Stream</h2><div class="toolbar"><input class="field" id="trafficSearch" placeholder="Search IP / application..." oninput="renderTraffic()"><select class="field" id="protocolFilter" onchange="renderTraffic()"><option value="all">All protocols</option><option>TCP</option><option>UDP</option></select><button class="btn primary" onclick="addPacket()">＋ Simulate packet</button></div></div><div class="tablewrap"><table><thead><tr><th>TIME</th><th>SOURCE</th><th>DESTINATION</th><th>PROTO</th><th>APPLICATION</th><th>SIZE</th><th>STATUS</th><th></th></tr></thead><tbody id="trafficRows"></tbody></table></div></div>
+  <p class="footer-note">The “Simulate packet” button adds demo data; it does not capture live network traffic.</p>
+</section>
+<section class="page" id="analytics">
+  <div class="sectiongrid">
+    <div class="card"><div class="cardhead"><h2>Protocol Breakdown</h2></div><div class="legend" style="font-size:14px;gap:16px"><div><span style="background:#20c8e8"></span>TCP <b style="float:right">68%</b></div><div><span style="background:#579dff"></span>UDP <b style="float:right">27%</b></div><div><span style="background:#f6c85f"></span>Other <b style="float:right">5%</b></div></div></div>
+    <div class="card"><div class="cardhead"><h2>Application Detection</h2></div><div class="legend" style="font-size:14px;gap:16px"><div><span style="background:#579dff"></span>YouTube <b style="float:right">34%</b></div><div><span style="background:#20c8e8"></span>GitHub <b style="float:right">21%</b></div><div><span style="background:#35d39a"></span>DNS <b style="float:right">17%</b></div><div><span style="background:#f6c85f"></span>Facebook <b style="float:right">12%</b></div></div></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h2>Detection Notes</h2><p class="muted">HTTP Host and TLS SNI can help classify some application traffic. Encrypted payloads are not generally visible to a passive DPI engine; classification depends on the metadata available in captured packets.</p></div>
+</section>
+<section class="page" id="rules">
+  <div class="card"><div class="cardhead"><h2>Traffic Filtering Rules</h2><button class="btn primary" onclick="addRule()">＋ Add rule</button></div><div id="rulesList"></div></div>
+  <p class="footer-note">These controls modify only the UI demo rules until connected to a backend that enforces them.</p>
+</section>
+<section class="page" id="inspector">
+  <div class="card"><div class="cardhead"><h2>Packet Inspector</h2><span class="muted">Select a packet from Live Traffic</span></div><div id="packetDetails" class="empty">Choose “Inspect” on a packet row to view its parsed fields.</div></div>
+</section>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const packets=[
+ {time:"12:41:08.231",src:"192.168.1.12:51422",dst:"142.250.72.14:443",proto:"TCP",app:"YouTube",size:1420,status:"Allowed"},
+ {time:"12:41:08.198",src:"192.168.1.18:53104",dst:"140.82.112.4:443",proto:"TCP",app:"GitHub",size:860,status:"Allowed"},
+ {time:"12:41:07.954",src:"192.168.1.12:5353",dst:"8.8.8.8:53",proto:"UDP",app:"DNS",size:94,status:"Allowed"},
+ {time:"12:41:07.812",src:"192.168.1.21:49821",dst:"31.13.80.36:443",proto:"TCP",app:"Facebook",size:1280,status:"Blocked"},
+ {time:"12:41:07.601",src:"192.168.1.15:60012",dst:"104.18.32.47:443",proto:"TCP",app:"Unknown TLS",size:740,status:"Allowed"},
+ {time:"12:41:07.410",src:"192.168.1.12:5353",dst:"1.1.1.1:53",proto:"UDP",app:"DNS",size:76,status:"Allowed"}
+];
+let rules=[
+ {name:"Block social media",target:"facebook.com",action:"Block",enabled:true},
+ {name:"Allow DNS",target:"port 53 / UDP",action:"Allow",enabled:true},
+ {name:"Block suspicious host",target:"malware.example",action:"Block",enabled:false}
+];
+function renderRows(id,data,withInspect=false){
+ document.getElementById(id).innerHTML=data.map(p=>`<tr><td>${p.time}</td><td>${p.src}</td><td>${p.dst}</td><td>${p.proto}</td><td><span class="pill appTag">${p.app}</span></td>${withInspect?`<td>${p.size} B</td>`:""}<td><span class="pill ${p.status==="Allowed"?"allow":"block"}">${p.status}</span></td>${withInspect?`<td><button class="btn" onclick="inspectPacket(${packets.indexOf(p)})">Inspect</button></td>`:""}</tr>`).join("");
+}
+function renderTraffic(){
+ const q=(document.getElementById("trafficSearch")?.value||"").toLowerCase();
+ const proto=document.getElementById("protocolFilter")?.value||"all";
+ const rows=packets.filter(p=>(proto==="all"||p.proto===proto)&&[p.src,p.dst,p.app].join(" ").toLowerCase().includes(q));
+ renderRows("trafficRows",rows,true);
+}
+function renderRules(){
+ document.getElementById("rulesList").innerHTML=rules.map((r,i)=>`<div class="rule"><div><strong>${r.name}</strong><div class="muted">${r.target} · ${r.action}</div></div><div class="toolbar"><button class="switch ${r.enabled?"on":""}" aria-label="Toggle rule" onclick="rules[${i}].enabled=!rules[${i}].enabled;renderRules();toast('Rule updated')"></button><button class="btn danger" onclick="rules.splice(${i},1);renderRules();toast('Rule removed')">Delete</button></div></div>`).join("")||'<div class="empty">No rules configured.</div>';
+}
+function inspectPacket(i){
+ const p=packets[i];
+ document.getElementById("packetDetails").className="packetdetail";
+ document.getElementById("packetDetails").innerHTML=Object.entries({"Timestamp":p.time,"Source":p.src,"Destination":p.dst,"Transport protocol":p.proto,"Application label":p.app,"Captured size":p.size+" bytes","Policy result":p.status,"Inspection note":"Demo metadata; raw headers are not included"}).map(([k,v])=>`<div class="detail"><small>${k}</small><strong>${v}</strong></div>`).join("");
+ showPage("inspector");
+}
+function addPacket(){
+ const apps=["YouTube","GitHub","DNS","Unknown TLS"],app=apps[Math.floor(Math.random()*apps.length)];
+ packets.unshift({time:new Date().toLocaleTimeString("en-GB",{hour12:false})+".000",src:"192.168.1."+Math.ceil(Math.random()*30)+":50"+Math.ceil(Math.random()*999),dst:"104.18.32.47:443",proto:Math.random()>.3?"TCP":"UDP",app,size:Math.ceil(80+Math.random()*1400),status:Math.random()>.18?"Allowed":"Blocked"});
+ renderTraffic();renderRows("recentRows",packets.slice(0,5));toast("Demo packet added");
+}
+function addRule(){
+ const target=prompt("Enter domain, IP address or port to match:");
+ if(!target)return;
+ const action=confirm("Choose OK to BLOCK, or Cancel to ALLOW.")?"Block":"Allow";
+ rules.push({name:action+" "+target,target,action,enabled:true});renderRules();toast("Demo rule added");
+}
+function showPage(name){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===name));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+ const label={dashboard:"Dashboard",traffic:"Live Traffic",analytics:"Analytics",rules:"Firewall Rules",inspector:"Packet Inspector"}[name];
+ document.getElementById("pageTitle").textContent=label;document.getElementById("crumb").textContent=label;
+ if(name==="traffic")renderTraffic();
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200)}
+renderRows("recentRows",packets.slice(0,5));renderTraffic();renderRules();
+function drawChart(){
+ const c=document.getElementById("trafficChart"),ctx=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.strokeStyle="#243444";ctx.lineWidth=1;
+ for(let i=0;i<5;i++){let y=12+i*(h-28)/4;ctx.beginPath();ctx.moveTo(32,y);ctx.lineTo(w-6,y);ctx.stroke()}
+ for(let i=0;i<8;i++){let x=32+i*(w-40)/7;ctx.beginPath();ctx.moveTo(x,10);ctx.lineTo(x,h-16);ctx.stroke()}
+ const vals=Array.from({length:42},(_,i)=>45+Math.sin(i*.55)*17+Math.sin(i*1.7)*8+Math.random()*12);
+ ctx.beginPath();vals.forEach((v,i)=>{let x=32+i*(w-40)/(vals.length-1),y=h-17-v/100*(h-38);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+ ctx.strokeStyle="#20c8e8";ctx.lineWidth=2.5;ctx.stroke();ctx.lineTo(w-8,h-17);ctx.lineTo(32,h-17);ctx.closePath();
+ const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#20c8e855");g.addColorStop(1,"#20c8e800");ctx.fillStyle=g;ctx.fill();
+}
+window.addEventListener("resize",drawChart);drawChart();
+</script>
+</body>
+</html>
